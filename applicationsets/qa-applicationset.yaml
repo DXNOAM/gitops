@@ -21,7 +21,7 @@ spec:
         values:
           appName: flask-aws-monitor-qa
           namespace: flask-aws-monitor-qa
-          sourceFile: flask-aws-monitor.yaml
+          sourceFile: app1.yaml
     # Discover the NGINX Deployment in the team-b QA directory.
     - git:
         repoURL: https://github.com/DXNOAM/gitops.git
@@ -39,7 +39,7 @@ spec:
         directories:
           - path: systems/team-a/qa
         values:
-          appName: app3
+          appName: red
           namespace: app3-qa
           sourceFile: app3.yaml
     # Deploy the yellow example as its own Application in team-b QA.
@@ -49,7 +49,7 @@ spec:
         directories:
           - path: systems/team-b/qa
         values:
-          appName: app4
+          appName: yellow
           namespace: app4-qa
           sourceFile: app4.yaml
     # Deploy the green example as its own Application in team-c QA.
@@ -59,7 +59,7 @@ spec:
         directories:
           - path: systems/team-c/qa
         values:
-          appName: app5
+          appName: green
           namespace: app5-qa
           sourceFile: app5.yaml
     # Deploy the blue example as its own Application in team-c QA.
@@ -69,7 +69,7 @@ spec:
         directories:
           - path: systems/team-c/qa
         values:
-          appName: app6
+          appName: blue
           namespace: app6-qa
           sourceFile: app6.yaml
   # Build one Application for every workload found in its configured directory.

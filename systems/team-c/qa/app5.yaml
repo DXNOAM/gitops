@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: app5-content
+  name: green-content
 data:
   index.html: |
     <!doctype html>
@@ -10,7 +10,7 @@ data:
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>app5</title>
+        <title>Green</title>
         <style>
           body {
             min-height: 100vh;
@@ -30,7 +30,7 @@ data:
       </head>
       <body>
         <main>
-          <h1>app5</h1>
+          <h1>Green</h1>
         </main>
       </body>
     </html>
@@ -39,17 +39,17 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: app5
+  name: green
 spec:
   replicas: 1
-  # Match only pods for app5.
+  # Match only pods for green.
   selector:
     matchLabels:
-      app: app5
+      app: green
   template:
     metadata:
       labels:
-        app: app5
+        app: green
     spec:
       containers:
         - name: nginx
@@ -66,18 +66,18 @@ spec:
       volumes:
         - name: html
           configMap:
-            name: app5-content
+            name: green-content
 ---
-# Give app5 a stable in-cluster HTTP endpoint.
+# Give green a stable in-cluster HTTP endpoint.
 apiVersion: v1
 kind: Service
 metadata:
-  name: app5
+  name: green
 spec:
   type: ClusterIP
-  # Forward requests to the named HTTP port on app5 pods.
+  # Forward requests to the named HTTP port on green pods.
   selector:
-    app: app5
+    app: green
   ports:
     - name: http
       port: 80
