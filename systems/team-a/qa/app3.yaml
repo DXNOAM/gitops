@@ -1,0 +1,84 @@
+# Store the static red page so the NGINX pod can serve it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app3-content
+data:
+  index.html: |
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>app3</title>
+        <style>
+          body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            background-color: #b91c1c;
+            color: #ffffff;
+            font-family: system-ui, sans-serif;
+          }
+
+          h1 {
+            margin: 0;
+            font-size: clamp(3rem, 12vw, 8rem);
+          }
+        </style>
+      </head>
+      <body>
+        <main>
+          <h1>app3</h1>
+        </main>
+      </body>
+    </html>
+---
+# Run a single NGINX pod to serve the page.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app3
+spec:
+  replicas: 1
+  # Match only pods for app3.
+  selector:
+    matchLabels:
+      app: app3
+  template:
+    metadata:
+      labels:
+        app: app3
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          ports:
+            - name: http
+              containerPort: 80
+          # Mount the page over the default NGINX document root.
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html
+              readOnly: true
+      # Project the ConfigMap keys as files in the mounted volume.
+      volumes:
+        - name: html
+          configMap:
+            name: app3-content
+---
+# Give app3 a stable in-cluster HTTP endpoint.
+apiVersion: v1
+kind: Service
+metadata:
+  name: app3
+spec:
+  type: ClusterIP
+  # Forward requests to the named HTTP port on app3 pods.
+  selector:
+    app: app3
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

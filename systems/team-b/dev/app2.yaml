@@ -1,21 +1,28 @@
+# Deploy NGINX as a replicated HTTP workload.
 apiVersion: apps/v1
 kind: Deployment
+# Identify this Deployment by name and label.
 metadata:
   name: my-nginx-app
   labels:
     app: nginx
 spec:
+  # Keep two NGINX Pods running.
   replicas: 2
+  # Select the Pods managed by this Deployment.
   selector:
     matchLabels:
       app: nginx
+  # Give every new Pod the label required by the selector.
   template:
     metadata:
       labels:
         app: nginx
     spec:
+      # Run one NGINX container in each Pod.
       containers:
       - name: nginx
         image: nginx:latest
+        # Declare the HTTP port on which NGINX listens.
         ports:
         - containerPort: 80

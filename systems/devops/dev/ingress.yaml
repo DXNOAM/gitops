@@ -1,9 +1,12 @@
+# Routes development HTTP traffic to NGINX through an Ingress controller.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: my-nginx-app
 spec:
+  # Use the nginx Ingress class to handle this routing rule.
   ingressClassName: nginx
+  # Match the environment hostname and send requests under / to the Service.
   rules:
     - host: nginx-dev.example.test
       http:
@@ -16,13 +19,16 @@ spec:
                 port:
                   number: 80
 ---
+# Provide a stable cluster-local endpoint for the Ingress backend.
 apiVersion: v1
 kind: Service
 metadata:
   name: my-nginx-app
 spec:
+  # Select pods in this namespace using the label on the NGINX Deployment.
   selector:
     app: nginx
+  # Forward Service port 80 to port 80 on the selected pods.
   ports:
     - port: 80
       targetPort: 80

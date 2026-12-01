@@ -1,15 +1,19 @@
 ---
 # Source: flask-aws-monitor/templates/configmap.yaml
+# Store Gunicorn settings separately from the container image.
 apiVersion: v1
 kind: ConfigMap
+# Give the ConfigMap a stable name that the Deployment can reference.
 metadata:
   name: flask-aws-monitor-cm
+  # Record which Helm chart, release, and app version produced this resource.
   labels:
     helm.sh/chart: flask-aws-monitor-0.1.0
     app.kubernetes.io/name: flask-aws-monitor
     app.kubernetes.io/instance: flask-aws-monitor
     app.kubernetes.io/version: "1.0.0"
     app.kubernetes.io/managed-by: Helm
+# Set the listening port and the number of Gunicorn workers and threads.
 data:
   PORT: "5001"
   GUNICORN_WORKERS: "2"
@@ -17,8 +21,10 @@ data:
 
 ---
 # Source: flask-aws-monitor/templates/service.yaml
+# Give Flask clients a stable endpoint inside the cluster.
 apiVersion: v1
 kind: Service
+# Identify the Service and retain the Helm release labels.
 metadata:
   name: flask-aws-monitor
   labels:
@@ -28,10 +34,12 @@ metadata:
     app.kubernetes.io/instance: flask-aws-monitor
     app.kubernetes.io/version: "1.0.0"
     app.kubernetes.io/managed-by: Helm
+# Route traffic to the Flask pods selected by their app label.
 spec:
   selector:
     app: flask-aws-monitor
   type: ClusterIP
+  # Forward TCP traffic from Service port 5001 to Gunicorn on pod port 5001.
   ports:
     - name: http
       protocol: TCP
@@ -40,8 +48,10 @@ spec:
 
 ---
 # Source: flask-aws-monitor/templates/deployment.yaml
+# Manage the Flask pods and roll out updates to their configuration or image.
 apiVersion: apps/v1
 kind: Deployment
+# Identify the Deployment and retain the Helm release labels.
 metadata:
   name: flask-aws-monitor
   labels:
@@ -51,15 +61,19 @@ metadata:
     app.kubernetes.io/instance: flask-aws-monitor
     app.kubernetes.io/version: "1.0.0"
     app.kubernetes.io/managed-by: Helm
+# Maintain two replicas and select only pods labeled for this Deployment.
 spec:
   selector:
     matchLabels:
       app: flask-aws-monitor
   replicas: 2
+  # Apply these labels and settings to each pod created by the Deployment.
   template:
     metadata:
+      # A new ConfigMap checksum changes the pod template and triggers a rollout.
       annotations:
         checksum/config: 689dc5ff57b92b5a83d256affcfac5ebb1e50f7a4935420b04e45441b11c1526
+      # The Deployment selector and Service both rely on the app label.
       labels:
         app: flask-aws-monitor
         helm.sh/chart: flask-aws-monitor-0.1.0
@@ -67,13 +81,17 @@ spec:
         app.kubernetes.io/instance: flask-aws-monitor
         app.kubernetes.io/version: "1.0.0"
         app.kubernetes.io/managed-by: Helm
+    # Define the container configuration shared by both replicas.
     spec:
       containers:
+        # Run the build-number image published by Jenkins and check the registry on startup.
         - name: flask-aws-monitor
           image: "noamyonassi/flask-aws-monitor:5"
           imagePullPolicy: Always
+          # Declare the same container port that the Service targets.
           ports:
             - containerPort: 5001
+          # Load Gunicorn settings from the ConfigMap as environment variables.
           envFrom:
             - configMapRef:
                 name: flask-aws-monitor-cm
