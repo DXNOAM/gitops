@@ -23,9 +23,14 @@ spec:
           - path: 'systems/*/qa/*/*.yaml'
             exclude: true
   template:
-    # Derive the Application name, environment, and team from the manifest path.
+    # Read the workload name from the first resource in the matched file.
     metadata:
-      name: '{{ index .path.segments 1 }}-{{ .path.basename }}-{{ .path.filename | trimSuffix ".yaml" | lower }}'
+      name: >-
+        {{- $workload := .metadata.name -}}
+        {{- if eq .kind "ConfigMap" -}}
+          {{- $workload = regexReplaceAll "-(cm|content)$" $workload "" -}}
+        {{- end -}}
+        {{- printf "%s-%s-%s" (index .path.segments 1) .path.basename ($workload | lower) -}}
       labels:
         environment: '{{ .path.basename }}'
         team: '{{ index .path.segments 1 }}'

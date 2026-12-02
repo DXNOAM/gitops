@@ -67,23 +67,25 @@ and Deployment. `manifests/app2.yaml` contains the original NGINX lab example.
 ## QA Applications
 
 One Git Files Generator discovers the YAML files directly inside each registered
-team's QA directory. The template derives the Application name from the team,
-environment, and filename, and uses the team as the destination namespace. The
-`directory.include` filter limits each Application to its own manifest.
+team's QA directory. The Application name follows `<team>-<environment>-<workload>`.
+The template reads `metadata.name` from the first resource and strips `-cm` or
+`-content` when that resource is a ConfigMap. The team is the destination
+namespace. `directory.include` uses the original filename to select the manifest.
 
 | Team | Argo CD Application | Namespace | Source manifest | Workload |
 | --- | --- | --- | --- | --- |
-| `team-a` | `team-a-qa-app1` | `team-a` | [app1.yaml](systems/team-a/qa/app1.yaml) | Flask monitor |
-| `team-b` | `team-b-qa-app2` | `team-b` | [app2.yaml](systems/team-b/qa/app2.yaml) | NGINX welcome page |
-| `team-a` | `team-a-qa-app3` | `team-a` | [app3.yaml](systems/team-a/qa/app3.yaml) | Red page |
-| `team-b` | `team-b-qa-app4` | `team-b` | [app4.yaml](systems/team-b/qa/app4.yaml) | Yellow page |
-| `team-c` | `team-c-qa-app5` | `team-c` | [app5.yaml](systems/team-c/qa/app5.yaml) | Green page |
-| `team-c` | `team-c-qa-app6` | `team-c` | [app6.yaml](systems/team-c/qa/app6.yaml) | Blue page |
+| `team-a` | `team-a-qa-flask-aws-monitor` | `team-a` | [app1.yaml](systems/team-a/qa/app1.yaml) | Flask monitor |
+| `team-b` | `team-b-qa-my-nginx-app` | `team-b` | [app2.yaml](systems/team-b/qa/app2.yaml) | NGINX welcome page |
+| `team-a` | `team-a-qa-red` | `team-a` | [app3.yaml](systems/team-a/qa/app3.yaml) | Red page |
+| `team-b` | `team-b-qa-yellow` | `team-b` | [app4.yaml](systems/team-b/qa/app4.yaml) | Yellow page |
+| `team-c` | `team-c-qa-green` | `team-c` | [app5.yaml](systems/team-c/qa/app5.yaml) | Green page |
+| `team-c` | `team-c-qa-blue` | `team-c` | [app6.yaml](systems/team-c/qa/app6.yaml) | Blue page |
 
 To add a QA workload, place its resources in one YAML file under
-`systems/<team>/qa/`. Each new file in a registered team's QA directory creates
-an Application automatically. To register another team, add its QA file pattern
-to `git.files`.
+`systems/<team>/qa/`. Put the Deployment, Service, or its `<workload>-cm` or
+`<workload>-content` ConfigMap first so the template resolves the workload name.
+Each new file in a registered team's QA directory creates an Application
+automatically. To register another team, add its QA file pattern to `git.files`.
 [ApplicationSet configuration](applicationsets/qa-applicationset.yaml)
 
 ### Flask
@@ -109,8 +111,8 @@ replicas, and the `app: nginx` label.
 
 Each example uses a ConfigMap for `index.html`, a Deployment that serves the
 page through NGINX, and a ClusterIP Service that sends HTTP traffic to the pod.
-The Deployments and Services use their color names. Argo CD identifies their
-Applications by the team, environment, and filename as shown in the table.
+The color names appear in the Argo CD Application names and identify their
+Deployments and Services.
 
 ### Synchronization Policy
 
@@ -165,9 +167,8 @@ kubectl apply -f applicationsets/qa-applicationset.yaml
 
 Publish the GitOps changes and apply the updated ApplicationSet during a QA
 rollout window. The default controller policy replaces Applications whose names
-changed and can remove their old workloads. The new Applications recreate the
-workloads in the team namespaces. Verify that all six are healthy before
-resuming QA testing.
+changed and can remove their workloads before the new Applications sync. Verify
+that all six Applications are healthy before resuming QA testing.
 [Argo CD ApplicationSet modification policy](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Controlling-Resource-Modification/)
 
 ## Verify QA
