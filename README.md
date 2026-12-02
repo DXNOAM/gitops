@@ -24,8 +24,10 @@ gitops/
     │       └── ingress.yaml
     ├── team-a/
     │   ├── dev/
+    │   │   ├── app1.yaml
     │   │   └── app3.yaml
     │   ├── prd/
+    │   │   ├── app1.yaml
     │   │   └── app3.yaml
     │   └── qa/
     │       ├── app1.yaml
@@ -98,9 +100,19 @@ chart with the same build-number tag. Builds from the application repository's
 The publish stage skips older build tags and unchanged manifests.
 
 The ConfigMap supplies Gunicorn settings. The Service routes internal traffic
-to the Flask pods. The Deployment runs two replicas and uses a ConfigMap
+to the Flask pods. The QA Deployment runs two replicas and uses a ConfigMap
 checksum to trigger a rollout when the settings change. Jenkins replaces the
 checked-in YAML with fresh Helm output when it publishes an update.
+
+Helm renders provide the Flask manifests for the other environments.
+
+| Environment | Manifest | Replicas | Image tag |
+| --- | --- | --- | --- |
+| `dev` | [app1.yaml](systems/team-a/dev/app1.yaml) | 1 | `5` |
+| `prd` | [app1.yaml](systems/team-a/prd/app1.yaml) | 2 | `5` |
+
+Both manifests use the same Helm release name. If deploying them to the same
+cluster, use separate namespaces so their resources can coexist.
 
 ### NGINX
 
@@ -221,6 +233,8 @@ kubectl port-forward -n team-c service/blue 8086:80
   files in the registered QA directories.
 - Rendered the six Application templates and verified their names, source files,
   labels, and team namespaces.
+- Parsed the `dev` and `prd` Flask manifests and checked their resource types,
+  Service selectors, and ConfigMap references.
 - Rendered the Flask Helm chart and tested the Jenkins publish stage against a
   temporary Git repository. A new build updated `systems/team-a/qa/app1.yaml`,
   and duplicate or older builds left the published version in place.
