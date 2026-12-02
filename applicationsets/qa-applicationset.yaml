@@ -10,73 +10,22 @@ spec:
   goTemplate: true
   goTemplateOptions:
     - missingkey=error
-  # Discover each workload's QA directory and select the manifest it owns.
+  # Generate one Application per manifest in the teams' QA directories.
   generators:
-    # Discover the Flask manifests that Jenkins publishes to the GitOps repository.
     - git:
         repoURL: https://github.com/DXNOAM/gitops.git
         revision: main
-        directories:
-          - path: systems/team-a/qa
-        values:
-          appName: flask-aws-monitor-qa
-          namespace: flask-aws-monitor-qa
-          sourceFile: app1.yaml
-    # Discover the NGINX Deployment in the team-b QA directory.
-    - git:
-        repoURL: https://github.com/DXNOAM/gitops.git
-        revision: main
-        directories:
-          - path: systems/team-b/qa
-        values:
-          appName: my-nginx-app-qa
-          namespace: my-nginx-app-qa
-          sourceFile: app2.yaml
-    # Deploy the red example as its own Application in team-a QA.
-    - git:
-        repoURL: https://github.com/DXNOAM/gitops.git
-        revision: main
-        directories:
-          - path: systems/team-a/qa
-        values:
-          appName: red
-          namespace: app3-qa
-          sourceFile: app3.yaml
-    # Deploy the yellow example as its own Application in team-b QA.
-    - git:
-        repoURL: https://github.com/DXNOAM/gitops.git
-        revision: main
-        directories:
-          - path: systems/team-b/qa
-        values:
-          appName: yellow
-          namespace: app4-qa
-          sourceFile: app4.yaml
-    # Deploy the green example as its own Application in team-c QA.
-    - git:
-        repoURL: https://github.com/DXNOAM/gitops.git
-        revision: main
-        directories:
-          - path: systems/team-c/qa
-        values:
-          appName: green
-          namespace: app5-qa
-          sourceFile: app5.yaml
-    # Deploy the blue example as its own Application in team-c QA.
-    - git:
-        repoURL: https://github.com/DXNOAM/gitops.git
-        revision: main
-        directories:
-          - path: systems/team-c/qa
-        values:
-          appName: blue
-          namespace: app6-qa
-          sourceFile: app6.yaml
-  # Build one Application for every workload found in its configured directory.
+        files:
+          - path: 'systems/team-a/qa/*.yaml'
+          - path: 'systems/team-b/qa/*.yaml'
+          - path: 'systems/team-c/qa/*.yaml'
+          # Keep discovery at the QA directory level with legacy Git globbing.
+          - path: 'systems/*/qa/*/*.yaml'
+            exclude: true
   template:
-    # Use the configured name and label each Application by environment and team.
+    # Derive the Application name, environment, and team from the manifest path.
     metadata:
-      name: '{{ .values.appName }}'
+      name: '{{ index .path.segments 1 }}-{{ .path.basename }}-{{ .path.filename | trimSuffix ".yaml" | lower }}'
       labels:
         environment: '{{ .path.basename }}'
         team: '{{ index .path.segments 1 }}'
@@ -89,11 +38,11 @@ spec:
         targetRevision: main
         path: '{{ .path.path }}'
         directory:
-          include: '{{ .values.sourceFile }}'
-      # Target the local cluster and give each QA workload its own namespace.
+          include: '{{ .path.filename }}'
+      # Target the local cluster and use the department as the namespace.
       destination:
         server: https://kubernetes.default.svc
-        namespace: '{{ .values.namespace }}'
+        namespace: '{{ index .path.segments 1 }}'
       syncPolicy:
         # Apply Git changes, prune removed resources, and correct cluster drift.
         automated:
